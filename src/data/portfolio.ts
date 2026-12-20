@@ -47,8 +47,8 @@ export const PERSONAL_INFO = {
   github: "https://github.com/thangapandi-aditya", // editable placeholder
   summary:
     "Product Support Engineer with hands-on experience supporting electric commercial vehicles at Euler Motors. Experienced in EV diagnostics and troubleshooting across Battery Management Systems (BMS), Vehicle Control Units (VCU), Motor Control Units (MCU), On-Board Chargers (OBC), and CAN communication. Skilled in using PCAN View for communication analysis, investigating battery and charging faults, preparing technical reports, and coordinating with service and engineering teams. Holds a B.Tech in Electronics and Communication Engineering, with academic exposure to embedded systems, IoT, image processing, and machine learning.",
-  profileImage: `${import.meta.env.BASE_URL}images/profile.jpg`,
-  resumePath: `${import.meta.env.BASE_URL}resume.pdf`
+  profileImage: "/Portfolio/images/profile.jpg",
+  resumePath: "/Portfolio/resume.pdf"
 };
 
 export const EXPERIENCES: ExperienceItem[] = [
