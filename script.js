@@ -1,484 +1,365 @@
-/**
- * Thangapandi Aditya Portfolio Interactive Core
- * Features:
- * - Dynamic Canvas Particle Network (Software & Hardware nodes)
- * - Lerp-smoothed Custom Glowing Cursor & State Switching
- * - 3D Tilt physics on featured cards
- * - Intersection Observer for active scroll-anchors
- * - Dynamic Skill Chip Description Tooltips
- * - Minimalist contact form submission & popup acknowledgement
- * - Printable Digital Resume overlay trigger
- */
+'use strict';
 
-document.addEventListener('DOMContentLoaded', () => {
+/* ═══════════════════════════════════════════════════════════
+   THANGAPANDI ADITYA — PORTFOLIO SCRIPT
+   Features:
+   1. Lucide icons bootstrap
+   2. Navigation — scroll state + mobile menu
+   3. Active nav link tracking (IntersectionObserver)
+   4. Scroll-reveal animations
+   5. Smooth anchor scrolling
+   6. Contact form handling
+   7. Subtle cursor glow (desktop)
+   8. Skill tag hover ripple
+   9. Stagger-reveal for grid children
+   10. Portrait placeholder interaction
+══════════════════════════════════════════════════════════ */
 
-  /* ==========================================================================
-     1. STICKY HEADER & NAV SCROLL TRACKING
-     ========================================================================== */
-  const header = document.querySelector('.sticky-header');
-  const navLinks = document.querySelectorAll('.nav-link');
-  const sections = document.querySelectorAll('section');
+// ─── Utilities ────────────────────────────────────────────
+const $  = id  => document.getElementById(id);
+const $$ = sel => document.querySelectorAll(sel);
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 50) {
-      header.classList.add('scrolled');
-    } else {
-      header.classList.remove('scrolled');
-    }
-  });
+/* ═══════════════════════════════════════════════════════════
+   1. LUCIDE ICONS
+══════════════════════════════════════════════════════════ */
+(function initIcons() {
+  if (typeof lucide !== 'undefined') {
+    lucide.createIcons();
+  }
+})();
 
-  // Track active navigation links based on current scroll position
-  const navObserverOptions = {
-    root: null,
-    rootMargin: '-30% 0px -60% 0px', // Trigger active when section occupies middle viewport
-    threshold: 0
+/* ═══════════════════════════════════════════════════════════
+   2. NAVIGATION — Scroll state + Mobile menu
+══════════════════════════════════════════════════════════ */
+(function initNav() {
+  const header    = $('site-header');
+  const hamburger = $('hamburger');
+  const mobileMenu= $('mobile-menu');
+  if (!header) return;
+
+  // Scroll state
+  const updateScrollState = () => {
+    header.classList.toggle('scrolled', window.scrollY > 10);
   };
+  window.addEventListener('scroll', updateScrollState, { passive: true });
+  updateScrollState();
 
-  const navObserver = new IntersectionObserver((entries) => {
+  // Mobile menu
+  if (hamburger && mobileMenu) {
+    const toggleMenu = open => {
+      hamburger.classList.toggle('open', open);
+      hamburger.setAttribute('aria-expanded', open);
+      mobileMenu.classList.toggle('open', open);
+      mobileMenu.setAttribute('aria-hidden', !open);
+      document.body.style.overflow = open ? 'hidden' : '';
+    };
+
+    hamburger.addEventListener('click', () => {
+      const isOpen = hamburger.classList.contains('open');
+      toggleMenu(!isOpen);
+    });
+
+    // Close on link click
+    mobileMenu.querySelectorAll('.mobile-link').forEach(link => {
+      link.addEventListener('click', () => toggleMenu(false));
+    });
+
+    // Close on ESC
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && hamburger.classList.contains('open')) {
+        toggleMenu(false);
+        hamburger.focus();
+      }
+    });
+  }
+})();
+
+/* ═══════════════════════════════════════════════════════════
+   3. ACTIVE NAV LINK (Intersection Observer)
+══════════════════════════════════════════════════════════ */
+(function initActiveLinks() {
+  const navLinks = $$('.nav-link');
+  if (!navLinks.length) return;
+
+  const sections = Array.from($$('section[id]'));
+  if (!sections.length) return;
+
+  const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
-        const id = entry.target.getAttribute('id');
+        const id = entry.target.id;
         navLinks.forEach(link => {
-          if (link.getAttribute('href') === `#${id}`) {
-            link.classList.add('active');
-          } else {
-            link.classList.remove('active');
-          }
+          const href = link.getAttribute('href') || '';
+          link.classList.toggle('active', href === `#${id}`);
         });
       }
     });
-  }, navObserverOptions);
-
-  sections.forEach(section => navObserver.observe(section));
-
-  /* ==========================================================================
-     2. MOBILE MENU NAVIGATION TOGGLE
-     ========================================================================== */
-  const navToggle = document.getElementById('nav-toggle');
-  const navMenu = document.getElementById('nav-menu');
-  const navItems = document.querySelectorAll('.nav-link');
-
-  if (navToggle && navMenu) {
-    navToggle.addEventListener('click', () => {
-      navToggle.classList.toggle('active');
-      navMenu.classList.toggle('active');
-    });
-
-    // Close menu when clicking link
-    navItems.forEach(item => {
-      item.addEventListener('click', () => {
-        navToggle.classList.remove('active');
-        navMenu.classList.remove('active');
-      });
-    });
-  }
-
-  /* ==========================================================================
-     3. SMOOTH LERP-BASED GLOWING CUSTOM CURSOR
-     ========================================================================== */
-  const cursorOuter = document.getElementById('custom-cursor');
-  const cursorDot = document.getElementById('custom-cursor-dot');
-
-  let mouseX = 0, mouseY = 0; // Mouse coords
-  let cursorX = 0, cursorY = 0; // Smooth outer cursor coords
-
-  // Track raw mouse coordinate
-  window.addEventListener('mousemove', (e) => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-    
-    // Position the micro dot immediately to guarantee lagless response
-    if (cursorDot) {
-      cursorDot.style.left = `${mouseX}px`;
-      cursorDot.style.top = `${mouseY}px`;
-    }
+  }, {
+    threshold: 0.35,
+    rootMargin: `-${68}px 0px 0px 0px`
   });
 
-  // Linear Interpolation (lerp) loop for the outer glow trail
-  function animateCursor() {
-    // 0.15 interpolation value provides smooth organic trail elasticity
-    const ease = 0.15;
-    cursorX += (mouseX - cursorX) * ease;
-    cursorY += (mouseY - cursorY) * ease;
+  sections.forEach(s => observer.observe(s));
+})();
 
-    if (cursorOuter) {
-      cursorOuter.style.left = `${cursorX}px`;
-      cursorOuter.style.top = `${cursorY}px`;
-    }
+/* ═══════════════════════════════════════════════════════════
+   4. SCROLL REVEAL
+══════════════════════════════════════════════════════════ */
+(function initReveal() {
+  const els = $$('[data-reveal]');
+  if (!els.length) return;
 
-    requestAnimationFrame(animateCursor);
-  }
-  
-  // Initiate loop if element is active
-  if (cursorOuter) {
-    animateCursor();
+  if (prefersReducedMotion) {
+    els.forEach(el => el.classList.add('revealed'));
+    return;
   }
 
-  // Monitor hovered elements to morph cursor color accents
-  const glowTriggers = document.querySelectorAll('[data-glow]');
-  glowTriggers.forEach(trigger => {
-    trigger.addEventListener('mouseenter', () => {
-      const type = trigger.getAttribute('data-glow');
-      if (type === 'software') {
-        document.body.classList.add('hover-software');
-      } else if (type === 'hardware') {
-        document.body.classList.add('hover-hardware');
-      } else if (type === 'both') {
-        document.body.classList.add('hover-software', 'hover-hardware');
-      }
-    });
+  const observer = new IntersectionObserver((entries, obs) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
 
-    trigger.addEventListener('mouseleave', () => {
-      document.body.classList.remove('hover-software', 'hover-hardware');
+      const el    = entry.target;
+      const delay = parseInt(el.getAttribute('data-delay') || '0', 10);
+
+      setTimeout(() => {
+        el.classList.add('revealed');
+        // Stagger direct children if they have .stagger class
+        const staggerKids = el.querySelectorAll('.stagger-child');
+        staggerKids.forEach((child, i) => {
+          setTimeout(() => child.classList.add('revealed'), i * 80);
+        });
+      }, delay);
+
+      obs.unobserve(el);
     });
+  }, {
+    threshold: 0.1,
+    rootMargin: '0px 0px -60px 0px'
   });
 
-  /* ==========================================================================
-     4. INTERACTIVE NODE CANVAS PARTICLE BACKGROUND (Software & Hardware Network)
-     ========================================================================== */
-  const canvas = document.getElementById('particle-canvas');
-  if (canvas) {
-    const ctx = canvas.getContext('2d');
-    let particles = [];
-    let mouse = { x: null, y: null, radius: 140 };
+  els.forEach(el => observer.observe(el));
+})();
 
-    // Update coordinates and adjust canvas sizing dynamically
-    function resizeCanvas() {
-      canvas.width = canvas.parentElement.offsetWidth;
-      canvas.height = canvas.parentElement.offsetHeight;
-      initParticles();
-    }
-
-    window.addEventListener('resize', resizeCanvas);
-    
-    // Bind mouseover tracking directly inside canvas bounds
-    canvas.addEventListener('mousemove', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
-    });
-
-    canvas.addEventListener('mouseleave', () => {
-      mouse.x = null;
-      mouse.y = null;
-    });
-
-    // Particle Object blueprint
-    class Particle {
-      constructor(type) {
-        this.type = type; // 'software' (Cyan) or 'hardware' (Amber)
-        this.x = Math.random() * canvas.width;
-        this.y = Math.random() * canvas.height;
-        this.radius = Math.random() * 2 + 1.5;
-        this.speedX = (Math.random() - 0.5) * 0.4;
-        this.speedY = (Math.random() - 0.5) * 0.4;
-        
-        // Match color variables
-        this.color = type === 'software' ? 'rgba(0, 242, 254, 0.45)' : 'rgba(255, 159, 10, 0.45)';
-      }
-
-      update() {
-        this.x += this.speedX;
-        this.y += this.speedY;
-
-        // Bounce on boundaries
-        if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
-        if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
-
-        // Mouse hover repelling interaction
-        if (mouse.x !== null && mouse.y !== null) {
-          let dx = this.x - mouse.x;
-          let dy = this.y - mouse.y;
-          let distance = Math.hypot(dx, dy);
-          
-          if (distance < mouse.radius) {
-            // Push particle outwards gently
-            let force = (mouse.radius - distance) / mouse.radius;
-            let angle = Math.atan2(dy, dx);
-            this.x += Math.cos(angle) * force * 1.5;
-            this.y += Math.sin(angle) * force * 1.5;
-          }
-        }
-      }
-
-      draw() {
-        ctx.beginPath();
-        if (this.type === 'hardware') {
-          // Render hardware nodes as diamonds to create subtle visual tech distinction
-          ctx.save();
-          ctx.translate(this.x, this.y);
-          ctx.rotate(Math.PI / 4);
-          ctx.fillStyle = this.color;
-          ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
-          ctx.restore();
-        } else {
-          // Render software nodes as standard glowing circles
-          ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-          ctx.fillStyle = this.color;
-          ctx.fill();
-        }
-      }
-    }
-
-    // Populate particles base array
-    function initParticles() {
-      particles = [];
-      // Dynamic density based on canvas area
-      const area = canvas.width * canvas.height;
-      const density = Math.floor(area / 14000);
-      const limit = Math.min(density, 120); // Cap on particles count for optimized computation
-      
-      for (let i = 0; i < limit; i++) {
-        // Equal distribution of hardware and software nodes
-        const type = i % 2 === 0 ? 'software' : 'hardware';
-        particles.push(new Particle(type));
-      }
-    }
-
-    // Network lines connecting nodes
-    function connectParticles() {
-      for (let a = 0; a < particles.length; a++) {
-        for (let b = a + 1; b < particles.length; b++) {
-          const dx = particles[a].x - particles[b].x;
-          const dy = particles[a].y - particles[b].y;
-          const distance = Math.hypot(dx, dy);
-
-          if (distance < 110) {
-            // Link transparency drops as nodes drift apart
-            let opacity = (1 - (distance / 110)) * 0.12;
-            
-            // Choose line gradients/colors based on node interaction types
-            if (particles[a].type !== particles[b].type) {
-              // Mixed interaction line (Hardware <-> Software)
-              ctx.strokeStyle = `rgba(255, 255, 255, ${opacity * 0.8})`;
-            } else {
-              // Direct type connection
-              const rgb = particles[a].type === 'software' ? '0, 242, 254' : '255, 159, 10';
-              ctx.strokeStyle = `rgba(${rgb}, ${opacity})`;
-            }
-            
-            ctx.lineWidth = 0.8;
-            ctx.beginPath();
-            ctx.moveTo(particles[a].x, particles[a].y);
-            ctx.lineTo(particles[b].x, particles[b].y);
-            ctx.stroke();
-          }
-        }
-
-        // Draw connections to mouse coordinate
-        if (mouse.x !== null && mouse.y !== null) {
-          const dx = particles[a].x - mouse.x;
-          const dy = particles[a].y - mouse.y;
-          const distance = Math.hypot(dx, dy);
-          
-          if (distance < mouse.radius) {
-            let opacity = (1 - (distance / mouse.radius)) * 0.15;
-            const rgb = particles[a].type === 'software' ? '0, 242, 254' : '255, 159, 10';
-            ctx.strokeStyle = `rgba(${rgb}, ${opacity})`;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(particles[a].x, particles[a].y);
-            ctx.lineTo(mouse.x, mouse.y);
-            ctx.stroke();
-          }
-        }
-      }
-    }
-
-    // Canvas animation loop
-    function animate() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
-      particles.forEach(particle => {
-        particle.update();
-        particle.draw();
-      });
-
-      connectParticles();
-      requestAnimationFrame(animate);
-    }
-
-    // Boot canvas setup
-    resizeCanvas();
-    animate();
-  }
-
-  /* ==========================================================================
-     5. SKILLS GRID FLOATING INTERACTIVE TOOLTIP
-     ========================================================================== */
-  const skillChips = document.querySelectorAll('.skill-chip');
-  const tooltip = document.getElementById('skill-tooltip');
-
-  if (tooltip) {
-    skillChips.forEach(chip => {
-      chip.addEventListener('mouseenter', (e) => {
-        const desc = chip.getAttribute('data-desc');
-        const parentCard = chip.closest('.skills-card');
-        const isHardware = parentCard && parentCard.getAttribute('data-glow') === 'hardware';
-        
-        tooltip.innerHTML = desc;
-        tooltip.classList.add('visible');
-        
-        if (isHardware) {
-          tooltip.classList.add('hardware');
-        } else {
-          tooltip.classList.remove('hardware');
-        }
-      });
-
-      chip.addEventListener('mousemove', (e) => {
-        // Offset tooltip by 15px vertically and horizontally to prevent obscuring chip
-        tooltip.style.left = `${e.clientX + 15}px`;
-        tooltip.style.top = `${e.clientY - tooltip.offsetHeight - 15}px`;
-      });
-
-      chip.addEventListener('mouseleave', () => {
-        tooltip.classList.remove('visible');
-      });
-    });
-  }
-
-  /* ==========================================================================
-     6. DYNAMIC 3D CARD TILT PHYSICS (Project Cards)
-     ========================================================================== */
-  const tiltCards = document.querySelectorAll('[data-tilt]');
-
-  // Only bind 3D tilt metrics on standard screen monitors to protect rendering speed
-  if (window.innerWidth > 768) {
-    tiltCards.forEach(card => {
-      card.addEventListener('mousemove', (e) => {
-        const cardRect = card.getBoundingClientRect();
-        
-        // Calculate mouse relative positions on card box axis (-0.5 to 0.5 range)
-        const mouseX = e.clientX - cardRect.left;
-        const mouseY = e.clientY - cardRect.top;
-        
-        const percentX = mouseX / cardRect.width - 0.5;
-        const percentY = mouseY / cardRect.height - 0.5;
-        
-        // Set maximum tilt deflection angle of 8 degrees
-        const maxTilt = 8;
-        const tiltX = percentY * maxTilt * -1;
-        const tiltY = percentX * maxTilt;
-        
-        card.style.transform = `rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale(1.02)`;
-        
-        // Dynamic shifting background glow following cursor
-        const glowElement = card.querySelector('.project-glow');
-        if (glowElement) {
-          glowElement.style.background = `radial-gradient(circle 240px at ${mouseX}px ${mouseY}px, 
-            ${card.getAttribute('data-glow') === 'hardware' ? 'rgba(255, 159, 10, 0.12)' : 
-              card.getAttribute('data-glow') === 'both' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 242, 254, 0.12)'}, 
-            transparent 80%)`;
-        }
-      });
-
-      card.addEventListener('mouseleave', () => {
-        // Fluidly reset rotational transformation metrics
-        card.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
-        
-        const glowElement = card.querySelector('.project-glow');
-        if (glowElement) {
-          // Revert glow coordinate defaults
-          glowElement.style.background = `radial-gradient(circle 200px at 0px 0px, 
-            ${card.getAttribute('data-glow') === 'hardware' ? 'rgba(255, 159, 10, 0.08)' : 
-              card.getAttribute('data-glow') === 'both' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 242, 254, 0.08)'}, 
-            transparent 80%)`;
-        }
-      });
-    });
-  }
-
-  /* ==========================================================================
-     7. CONTACT FORM VALIDATION & POPUP CONFIRMATION
-     ========================================================================== */
-  // Updated contact form handling to POST data to backend
-  const contactForm = document.getElementById('contact-form');
-  const successModal = document.getElementById('success-modal');
-  const modalCloseBtn = document.getElementById('modal-close-btn');
-
-  /** Send the contact payload to the backend and show feedback */
-  async function submitContact(formData) {
-    try {
-      const response = await fetch('http://localhost:4000/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) throw new Error('Network response not ok');
-
-      // Show thank‑you modal and reset form
-      successModal.classList.add('visible');
-      contactForm.reset();
-    } catch (err) {
-      console.error('❗ Contact submission failed →', err);
-      alert('Sorry, your message could not be sent. Please try again later.');
-    }
-  }
-
-  if (contactForm && successModal) {
-    contactForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const payload = {
-        name: document.getElementById('form-name').value.trim(),
-        email: document.getElementById('form-email').value.trim(),
-        message: document.getElementById('form-message').value.trim(),
-      };
-      submitContact(payload);
-    });
-
-    const closeModal = () => successModal.classList.remove('visible');
-
-    if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeModal);
-
-    // Close modal when clicking on overlay background
-    successModal.addEventListener('click', (e) => {
-      if (e.target === successModal) closeModal();
-    });
-  }
-
-  /* ==========================================================================
-     8. PRINTABLE DIGITAL RESUME OVERLAY MODAL
-     ========================================================================== */
-  const downloadResumeBtn = document.getElementById('download-resume-btn');
-  const resumeModal = document.getElementById('resume-modal');
-  const resumeCloseBtn = document.getElementById('resume-close-btn');
-  const resumePrintBtn = document.getElementById('resume-print-btn');
-
-  if (resumeModal) {
-    // Open resume modal on CTA click
-    if (downloadResumeBtn) {
-      downloadResumeBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        resumeModal.classList.add('visible');
-        // Prevent body scrolling behind overlay
-        document.body.style.overflow = 'hidden';
-      });
-    }
-
-    // Close resume modal
-    const closeResumeModal = () => {
-      resumeModal.classList.remove('visible');
-      document.body.style.overflow = '';
-    };
-
-    if (resumeCloseBtn) {
-      resumeCloseBtn.addEventListener('click', closeResumeModal);
-    }
-
-    resumeModal.addEventListener('click', (e) => {
-      if (e.target === resumeModal) {
-        closeResumeModal();
-      }
-    });
-
-    // Trigger local printer layout rendering
-    if (resumePrintBtn) {
-      resumePrintBtn.addEventListener('click', () => {
-        window.print();
-      });
-    }
-  }
-
+/* ═══════════════════════════════════════════════════════════
+   5. SMOOTH ANCHOR SCROLLING
+══════════════════════════════════════════════════════════ */
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', e => {
+    const href = anchor.getAttribute('href');
+    if (!href || href === '#') return;
+    const target = document.querySelector(href);
+    if (!target) return;
+    e.preventDefault();
+    const navH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nav-h') || '68', 10);
+    const top  = target.getBoundingClientRect().top + window.scrollY - navH;
+    window.scrollTo({ top, behavior: prefersReducedMotion ? 'instant' : 'smooth' });
+  });
 });
+
+/* ═══════════════════════════════════════════════════════════
+   6. CONTACT FORM
+══════════════════════════════════════════════════════════ */
+(function initContactForm() {
+  const form    = $('contact-form');
+  const success = $('form-success');
+  const submit  = $('contact-submit');
+  if (!form) return;
+
+  const validate = () => {
+    let valid = true;
+    form.querySelectorAll('[required]').forEach(input => {
+      input.classList.remove('invalid');
+      const empty = !input.value.trim();
+      const badEmail = input.type === 'email' && input.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value);
+      if (empty || badEmail) {
+        input.classList.add('invalid');
+        valid = false;
+      }
+    });
+    return valid;
+  };
+
+  // Real-time clear on input
+  form.querySelectorAll('[required]').forEach(input => {
+    input.addEventListener('input', () => input.classList.remove('invalid'));
+  });
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    const span = submit.querySelector('span');
+    const icon = submit.querySelector('svg');
+    if (span) span.textContent = 'Sending…';
+    if (icon) icon.style.display = 'none';
+    submit.disabled = true;
+
+    // Simulate submission (replace with real endpoint or EmailJS)
+    await new Promise(res => setTimeout(res, 1400));
+
+    form.reset();
+    if (span) span.textContent = 'Send Message';
+    if (icon) icon.style.display = '';
+    submit.disabled = false;
+
+    if (success) {
+      success.classList.add('visible');
+      setTimeout(() => success.classList.remove('visible'), 6000);
+    }
+  });
+})();
+
+/* ═══════════════════════════════════════════════════════════
+   7. SUBTLE CURSOR GLOW (desktop only)
+══════════════════════════════════════════════════════════ */
+(function initCursorGlow() {
+  if (prefersReducedMotion || window.innerWidth < 768) return;
+
+  const glow = document.createElement('div');
+  Object.assign(glow.style, {
+    position: 'fixed',
+    top: 0, left: 0,
+    width: '360px',
+    height: '360px',
+    borderRadius: '50%',
+    background: 'radial-gradient(circle, rgba(56,189,248,0.04) 0%, transparent 70%)',
+    pointerEvents: 'none',
+    zIndex: '0',
+    transform: 'translate(-50%, -50%)',
+    willChange: 'left, top',
+    transition: 'opacity 0.3s',
+  });
+  document.body.appendChild(glow);
+
+  let tx = -500, ty = -500, cx = -500, cy = -500;
+
+  document.addEventListener('mousemove', e => { tx = e.clientX; ty = e.clientY; }, { passive: true });
+  document.addEventListener('mouseleave', () => { glow.style.opacity = '0'; });
+  document.addEventListener('mouseenter', () => { glow.style.opacity = '1'; });
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  const tick = () => {
+    cx = lerp(cx, tx, 0.07);
+    cy = lerp(cy, ty, 0.07);
+    glow.style.left = `${cx}px`;
+    glow.style.top  = `${cy}px`;
+    requestAnimationFrame(tick);
+  };
+  tick();
+})();
+
+/* ═══════════════════════════════════════════════════════════
+   8. SKILL TAG — ripple on click
+══════════════════════════════════════════════════════════ */
+(function initSkillRipple() {
+  $$('.skill-tag').forEach(tag => {
+    tag.addEventListener('click', function(e) {
+      const ripple = document.createElement('span');
+      const rect   = this.getBoundingClientRect();
+      const size   = Math.max(rect.width, rect.height);
+      Object.assign(ripple.style, {
+        position: 'absolute',
+        borderRadius: '50%',
+        background: 'rgba(56,189,248,0.25)',
+        width: `${size}px`,
+        height: `${size}px`,
+        left: `${e.clientX - rect.left - size/2}px`,
+        top:  `${e.clientY - rect.top  - size/2}px`,
+        transform: 'scale(0)',
+        animation: 'skill-ripple 0.5s ease-out forwards',
+        pointerEvents: 'none',
+      });
+      this.style.position = 'relative';
+      this.style.overflow = 'hidden';
+      this.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 500);
+    });
+  });
+
+  // Inject keyframe
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes skill-ripple {
+      to { transform: scale(2.5); opacity: 0; }
+    }
+  `;
+  document.head.appendChild(style);
+})();
+
+/* ═══════════════════════════════════════════════════════════
+   9. STAGGER CARDS on reveal
+══════════════════════════════════════════════════════════ */
+(function initStagger() {
+  if (prefersReducedMotion) return;
+
+  const staggerContainers = [
+    { selector: '.projects-grid', childSelector: '.project-card' },
+    { selector: '.skills-grid',   childSelector: '.skill-category' },
+    { selector: '.achievements-list', childSelector: '.achievement-item' },
+    { selector: '.contact-links', childSelector: '.contact-link' },
+  ];
+
+  staggerContainers.forEach(({ selector, childSelector }) => {
+    const container = document.querySelector(selector);
+    if (!container) return;
+
+    const children = container.querySelectorAll(childSelector);
+    children.forEach(child => {
+      child.style.opacity = '0';
+      child.style.transform = 'translateY(20px)';
+      child.style.transition = 'opacity 0.5s cubic-bezier(0.16,1,0.3,1), transform 0.5s cubic-bezier(0.16,1,0.3,1)';
+    });
+
+    const observer = new IntersectionObserver((entries, obs) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        children.forEach((child, i) => {
+          setTimeout(() => {
+            child.style.opacity = '1';
+            child.style.transform = 'none';
+          }, i * 90);
+        });
+        obs.unobserve(entry.target);
+      });
+    }, { threshold: 0.1 });
+
+    observer.observe(container);
+  });
+})();
+
+/* ═══════════════════════════════════════════════════════════
+   10. PORTRAIT HOVER — ring emphasis
+══════════════════════════════════════════════════════════ */
+(function initPortrait() {
+  const frame = document.querySelector('.portrait-frame');
+  if (!frame || prefersReducedMotion) return;
+
+  const rings = frame.querySelectorAll('.portrait-ring');
+
+  frame.addEventListener('mouseenter', () => {
+    rings.forEach((r, i) => {
+      r.style.opacity = '0.5';
+      r.style.borderColor = 'rgba(56,189,248,0.4)';
+    });
+  });
+  frame.addEventListener('mouseleave', () => {
+    rings.forEach(r => {
+      r.style.opacity = '';
+      r.style.borderColor = '';
+    });
+  });
+})();
+
+/* ═══════════════════════════════════════════════════════════
+   CONSOLE IDENTITY
+══════════════════════════════════════════════════════════ */
+console.log(
+  '%c👨‍💻 Thangapandi Aditya — Portfolio',
+  'color: #38bdf8; font-family: monospace; font-size: 13px; font-weight: bold;'
+);
+console.log(
+  '%cProduct Support Engineer | EV Diagnostics | Euler Motors',
+  'color: #64748b; font-family: monospace; font-size: 11px;'
+);
