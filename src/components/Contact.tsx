@@ -3,104 +3,86 @@ import { Mail, Phone, Linkedin, Github } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolio';
 
 export const Contact: React.FC = () => {
+  const contacts = [
+    {
+      label: 'Email Address',
+      value: PERSONAL_INFO.email,
+      href: `mailto:${PERSONAL_INFO.email}`,
+      icon: Mail,
+    },
+    {
+      label: 'Phone Number',
+      value: PERSONAL_INFO.phone,
+      href: `tel:${PERSONAL_INFO.phone}`,
+      icon: Phone,
+    },
+    {
+      label: 'LinkedIn Profile',
+      value: 'Visit LinkedIn Profile',
+      href: PERSONAL_INFO.linkedin,
+      icon: Linkedin,
+    },
+    {
+      label: 'GitHub Profile',
+      value: 'Visit GitHub Profile',
+      href: PERSONAL_INFO.github,
+      icon: Github,
+    },
+  ];
+
   return (
     <section id="contact" className="py-24 bg-dark-900 border-t border-white/5 relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* Header */}
-        <div className="mb-16">
-          <div className="inline-flex items-center gap-2 font-mono text-xs text-electric uppercase tracking-widest mb-2">
+        <div className="mb-14 text-center">
+          <div className="inline-flex items-center justify-center gap-2 font-mono text-xs text-electric uppercase tracking-widest mb-3">
             <span className="w-6 h-[1px] bg-electric" />
             Get In Touch
+            <span className="w-6 h-[1px] bg-electric" />
           </div>
 
           <h2 className="text-3xl sm:text-4xl font-display font-bold text-white tracking-tight">
             Let's Connect
           </h2>
 
-          <p className="mt-2 text-gray-300 text-base max-w-xl">
+          <p className="mt-3 text-gray-300 text-base max-w-xl mx-auto">
             Have an opportunity or engineering project in mind? Let's connect.
           </p>
         </div>
 
-        {/* Contact Details & Links */}
-        <div className="max-w-2xl">
-          <div className="p-8 rounded-3xl bg-dark-800 border border-white/10 shadow-xl space-y-6">
+        {/* Contact Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
-            <h3 className="text-lg font-display font-bold text-white">
-              Direct Contact Channels
-            </h3>
+          {contacts.map((contact) => {
+            const Icon = contact.icon;
 
-            <div className="space-y-4">
-
+            return (
               <a
-                href={`mailto:${PERSONAL_INFO.email}`}
-                className="flex items-center gap-4 p-4 rounded-xl bg-dark-700/60 border border-white/5 hover:border-electric/40 hover:bg-dark-700 transition-all group"
+                key={contact.label}
+                href={contact.href}
+                target={contact.label.includes('Profile') ? '_blank' : undefined}
+                rel={contact.label.includes('Profile') ? 'noopener noreferrer' : undefined}
+                className="flex items-center gap-5 p-6 sm:p-8 rounded-2xl bg-dark-800 border border-white/10 hover:border-electric/50 hover:bg-dark-700 transition-all duration-300 group"
               >
-                <div className="p-3 rounded-lg bg-electric/10 text-electric group-hover:scale-105 transition-transform">
-                  <Mail className="w-5 h-5" />
+                <div className="shrink-0 p-4 rounded-xl bg-electric/10 text-electric group-hover:scale-110 transition-transform">
+                  <Icon className="w-6 h-6" />
                 </div>
-                <div>
-                  <span className="text-[10px] font-mono uppercase text-gray-400 block">Email Address</span>
-                  <span className="text-sm font-medium text-white group-hover:text-electric transition-colors">
-                    {PERSONAL_INFO.email}
+
+                <div className="min-w-0">
+                  <span className="text-xs font-mono uppercase tracking-wider text-gray-400 block mb-2">
+                    {contact.label}
+                  </span>
+
+                  <span className="text-sm sm:text-base font-semibold text-white group-hover:text-electric transition-colors break-all">
+                    {contact.value}
                   </span>
                 </div>
               </a>
+            );
+          })}
 
-              <a
-                href={`tel:${PERSONAL_INFO.phone}`}
-                className="flex items-center gap-4 p-4 rounded-xl bg-dark-700/60 border border-white/5 hover:border-electric/40 hover:bg-dark-700 transition-all group"
-              >
-                <div className="p-3 rounded-lg bg-electric/10 text-electric group-hover:scale-105 transition-transform">
-                  <Phone className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-mono uppercase text-gray-400 block">Phone Number</span>
-                  <span className="text-sm font-medium text-white group-hover:text-electric transition-colors">
-                    {PERSONAL_INFO.phone}
-                  </span>
-                </div>
-              </a>
-
-              <a
-                href={PERSONAL_INFO.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-4 p-4 rounded-xl bg-dark-700/60 border border-white/5 hover:border-electric/40 hover:bg-dark-700 transition-all group"
-              >
-                <div className="p-3 rounded-lg bg-electric/10 text-electric group-hover:scale-105 transition-transform">
-                  <Linkedin className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-mono uppercase text-gray-400 block">LinkedIn Profile</span>
-                  <span className="text-sm font-medium text-white group-hover:text-electric transition-colors">
-                    LinkedIn Profile
-                  </span>
-                </div>
-              </a>
-
-              <a
-                href={PERSONAL_INFO.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-4 p-4 rounded-xl bg-dark-700/60 border border-white/5 hover:border-electric/40 hover:bg-dark-700 transition-all group"
-              >
-                <div className="p-3 rounded-lg bg-electric/10 text-electric group-hover:scale-105 transition-transform">
-                  <Github className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-mono uppercase text-gray-400 block">GitHub Profile</span>
-                  <span className="text-sm font-medium text-white group-hover:text-electric transition-colors">
-                    GitHub Repository
-                  </span>
-                </div>
-              </a>
-
-            </div>
-          </div>
         </div>
-
       </div>
     </section>
   );
