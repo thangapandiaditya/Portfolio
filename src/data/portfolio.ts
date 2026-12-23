@@ -43,8 +43,8 @@ export const PERSONAL_INFO = {
   title: "Product Support Engineer | EV Diagnostics | Electric Vehicle Engineering",
   phone: "+91-9381448501",
   email: "thangapandiaditya@gmail.com",
-  linkedin: "https://linkedin.com/in/thangapandi-aditya", // editable placeholder
-  github: "https://github.com/thangapandi-aditya", // editable placeholder
+  linkedin: "https://www.linkedin.com/in/aditya-thangapandi-141347362/", // editable placeholder
+  github: "https://github.com/thangapandiaditya", // editable placeholder
   summary:
     "Product Support Engineer with hands-on experience supporting electric commercial vehicles at Euler Motors. Experienced in EV diagnostics and troubleshooting across Battery Management Systems (BMS), Vehicle Control Units (VCU), Motor Control Units (MCU), On-Board Chargers (OBC), and CAN communication. Skilled in using PCAN View for communication analysis, investigating battery and charging faults, preparing technical reports, and coordinating with service and engineering teams. Holds a B.Tech in Electronics and Communication Engineering, with academic exposure to embedded systems, IoT, image processing, and machine learning.",
   profileImage: "/Portfolio/images/profile.jpg",
